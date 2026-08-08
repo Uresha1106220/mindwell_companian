@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MindWell - Sentiment Journal & Mindfulness Companion</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="app-header">
+        <div class="brand">
+            <i class="fa-solid fa-heart-pulse logo-icon"></i>
+            <h1>Mind<span class="highlight">Well</span></h1>
+            <span class="sub-logo">Your Mindfulness Companion</span>
+        </div>
+        <div class="app-status">
+            <i class="fa-solid fa-moon"></i>
+            <span>Calm Mode Active</span>
+        </div>
+    </header>
+
+    <main class="app-grid">
+        <!-- Left Column: Writer & Sounds -->
+        <div class="writer-column">
+            <!-- Journal Input Panel -->
+            <div class="panel glass write-panel">
+                <h2><i class="fa-solid fa-feather-pointed"></i> Share Your Thoughts</h2>
+                <p class="subtitle">Write down how you feel today. The local NLP parser will evaluate your emotional trends and suggest grounding habits.</p>
+
+                <form id="journal-form">
+                    <div class="form-row">
+                        <div class="input-group">
+                            <label for="journal-date">Select Date</label>
+                            <input type="date" id="journal-date" required>
+                        </div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="journal-content">How was your day? Write freely...</label>
+                        <textarea id="journal-content" rows="8" placeholder="Start typing... write about achievements, anxiety triggers, or anything on your mind." required></textarea>
+                    </div>
+
+                    <button type="submit" class="primary-btn btn-full">
+                        <i class="fa-solid fa-brain"></i> Log Entry & Analyze Mood
+                    </button>
+                </form>
+            </div>
+
+            <!-- Ambient Sound Machine (Web Audio API Synthesizer) -->
+            <div class="panel glass sound-panel">
+                <h2><i class="fa-solid fa-sliders"></i> Ambient Sound Machine</h2>
+                <p class="subtitle">Synthesize local ambient relaxing frequencies using native browser Web Audio oscillators.</p>
+                
+                <div class="sound-grid">
+                    <!-- Sound 1: Rainfall -->
+                    <div class="sound-card" id="card-rain">
+                        <div class="sound-header">
+                            <i class="fa-solid fa-cloud-showers-heavy sound-icon"></i>
+                            <span class="sound-name">Rain Shower</span>
+                        </div>
+                        <div class="sound-controls">
+                            <button class="sound-play-btn" data-sound="rain"><i class="fa-solid fa-play"></i></button>
+                            <input type="range" class="sound-volume" min="0" max="1" step="0.05" value="0.5">
+                        </div>
+                    </div>
+
+                    <!-- Sound 2: Binaural Frequencies -->
+                    <div class="sound-card" id="card-binaural">
+                        <div class="sound-header">
+                            <i class="fa-solid fa-wave-square sound-icon"></i>
+                            <span class="sound-name">Theta Waves (6Hz)</span>
+                        </div>
+                        <div class="sound-controls">
+                            <button class="sound-play-btn" data-sound="binaural"><i class="fa-solid fa-play"></i></button>
+                            <input type="range" class="sound-volume" min="0" max="1" step="0.05" value="0.3">
+                        </div>
+                    </div>
+
+                    <!-- Sound 3: Ocean Waves -->
+                    <div class="sound-card" id="card-ocean">
+                        <div class="sound-header">
+                            <i class="fa-solid fa-water sound-icon"></i>
+                            <span class="sound-name">Ocean Surf</span>
+                        </div>
+                        <div class="sound-controls">
+                            <button class="sound-play-btn" data-sound="ocean"><i class="fa-solid fa-play"></i></button>
+                            <input type="range" class="sound-volume" min="0" max="1" step="0.05" value="0.4">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Analytics & Ledger -->
+        <div class="analytics-column">
+            <!-- Sentiment Insights Panel -->
+            <div class="panel glass insights-panel">
+                <h2><i class="fa-solid fa-face-smile-beam"></i> Daily Insights</h2>
+                
+                <div class="insights-empty" id="insights-empty">
+                    <i class="fa-regular fa-face-meh"></i>
+                    <p>Awaiting your thoughts. Log an entry to check sentiment mapping.</p>
+                </div>
+
+                <div class="insights-content" id="insights-content" style="display: none;">
+                    <div class="mood-score-row">
+                        <div class="mood-badge" id="detected-mood">Positive</div>
+                        <div class="score-display">Sentiment Index: <strong id="sentiment-val">0.00</strong></div>
+                    </div>
+                    
+                    <p class="mood-advice" id="mood-advice-text">You are experiencing a state of well-being.</p>
+                    
+                    <div class="exercise-box">
+                        <h4>Recommended Habits:</h4>
+                        <ul class="exercise-list" id="exercise-list-items">
+                            <!-- filled -->
+                        </ul>
+                    </div>
+
+                    <div class="keywords-box">
+                        <span>Keywords:</span>
+                        <div class="tag-container" id="keywords-tags"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mood Trend Line Graph -->
+            <div class="panel glass chart-panel">
+                <h2><i class="fa-solid fa-chart-line"></i> Sentiment Index Fluctuations</h2>
+                <div class="chart-container">
+                    <canvas id="moodTrendChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Previous Log Entries -->
+            <div class="panel glass entries-panel">
+                <h2><i class="fa-solid fa-book"></i> Journal History</h2>
+                <div class="entries-list" id="history-container">
+                    <!-- filled -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="app-footer">
+        <p>&copy; 2026 MindWell Systems. Your local mental wellness dashboard.</p>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>
