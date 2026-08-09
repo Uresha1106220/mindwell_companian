@@ -1,6 +1,9 @@
+import os
 import sqlite3
 import time
 import re
+import tempfile
+from pathlib import Path
 from typing import Optional
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
@@ -8,7 +11,15 @@ from pydantic import BaseModel
 
 app = FastAPI(title="MindWell Sentiment Diary API")
 
-DB_PATH = "diary.db"
+BASE_DIR = Path(__file__).resolve().parent
+
+# Check if running on Vercel or read-only environment
+IS_VERCEL = os.environ.get("VERCEL") == "1"
+if IS_VERCEL:
+    TEMP_DIR = Path(tempfile.gettempdir())
+    DB_PATH = TEMP_DIR / "diary.db"
+else:
+    DB_PATH = BASE_DIR / "diary.db"
 
 # Database Init
 conn = sqlite3.connect(DB_PATH)
