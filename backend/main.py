@@ -13,32 +13,45 @@ app = FastAPI(title="MindWell Sentiment Diary API")
 
 BASE_DIR = Path(__file__).resolve().parent
 
-# Check if running on Vercel or read-only environment
-IS_VERCEL = os.environ.get("VERCEL") == "1"
-if IS_VERCEL:
+# Check if directory is writable; if not, use /tmp (Vercel Serverless environment)
+try:
+    test_file = BASE_DIR / ".write_test"
+    test_file.touch()
+    test_file.unlink()
+    IS_WRITABLE = True
+except Exception:
+    IS_WRITABLE = False
+
+if not IS_WRITABLE or os.environ.get("VERCEL"):
     TEMP_DIR = Path(tempfile.gettempdir())
     DB_PATH = TEMP_DIR / "diary.db"
 else:
     DB_PATH = BASE_DIR / "diary.db"
 
 # Database Init
-conn = sqlite3.connect(DB_PATH)
-cursor = conn.cursor()
-cursor.execute("""
-    CREATE TABLE IF NOT EXISTS entries (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        date TEXT,
-        content TEXT,
-        mood TEXT,
-        sentiment_score REAL,
-        keywords TEXT
-    )
-""")
-conn.commit()
-conn.close()
+def init_db():
+    conn = sqlite3.connect(str(DB_PATH))
+    cursor = conn.cursor()
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS entries (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            date TEXT,
+            content TEXT,
+            mood TEXT,
+            sentiment_score REAL,
+            keywords TEXT
+        )
+    """)
+    conn.commit()
+    conn.close()
+
+try:
+    init_db()
+except Exception as e:
+    print(f"DB Init warning: {e}")
 
 def get_db():
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(str(DB_PATH))
     conn.row_factory = sqlite3.Row
     return conn
 
@@ -175,4 +188,5 @@ FRONTEND_DIR = BASE_DIR.parent / "frontend"
 if not FRONTEND_DIR.exists():
     FRONTEND_DIR = BASE_DIR / "frontend"
 
-app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")
+if FRONTEND_DIR.exists():
+    app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")
